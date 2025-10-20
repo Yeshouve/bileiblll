@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>联合国语言交错滚动</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            overflow: hidden;
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #1a2a6c);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+        }
+        
+        canvas {
+            display: block;
+        }
+        
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="textCanvas"></canvas>
+
+    <script>
+        // 初始化Canvas
+        const canvas = document.getElementById('textCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // 设置Canvas大小为窗口大小
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+        
+        // 联合国工作语言版本的"你妈妈的"
+        const texts = [
+            "你妈妈的", // 中文
+            "Your mother's", // 英文
+            "Ta mère", // 法文
+            "Твоя мать", // 俄文
+            "Tu madre", // 西班牙文
+            "أمك" // 阿拉伯文
+        ];
+        
+        // 文字对象数组
+        const textObjects = [];
+        
+        // 创建文字对象
+        class TextObject {
+            constructor() {
+                this.reset();
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+            }
+            
+            reset() {
+                this.text = texts[Math.floor(Math.random() * texts.length)];
+                this.size = 20 + Math.random() * 80; // 大小不均
+                this.speedX = (Math.random() - 0.5) * 2;
+                this.speedY = (Math.random() - 0.5) * 2;
+                this.color = '#ffffff';
+                this.waveEffect = 0;
+                this.waveDecay = 0.9;
+                this.waveDirection = Math.random() * Math.PI * 2;
+                this.isHovered = false;
+            }
+            
+            update(mouseX, mouseY) {
+                // 更新位置
+                this.x += this.speedX;
+                this.y += this.speedY;
+                
+                // 边界检查
+                if (this.x < 0 || this.x > canvas.width) this.speedX *= -1;
+                if (this.y < 0 || this.y > canvas.height) this.speedY *= -1;
+                
+                // 波动效果衰减
+                if (this.waveEffect > 0.1) {
+                    this.waveEffect *= this.waveDecay;
+                } else {
+                    this.waveEffect = 0;
+                }
+                
+                // 鼠标悬停检测
+                const distance = Math.sqrt(
+                    Math.pow(mouseX - this.x, 2) + 
+                    Math.pow(mouseY - this.y, 2)
+                );
+                
+                if (distance < this.size * 2) {
+                    this.isHovered = true;
+                    if (this.waveEffect < 1) {
+                        this.waveEffect = 1;
+                        this.waveDirection = Math.atan2(
+                            mouseY - this.y, 
+                            mouseX - this.x
+                        );
+                    }
+                } else {
+                    this.isHovered = false;
+                }
+            }
+            
+            draw() {
+                ctx.save();
+                
+                // 波动效果
+                if (this.waveEffect > 0) {
+                    ctx.translate(
+                        this.x + Math.cos(this.waveDirection) * this.waveEffect * 10,
+                        this.y + Math.sin(this.waveDirection) * this.waveEffect * 10
+                    );
+                    ctx.scale(1 + this.waveEffect * 0.2, 1 + this.waveEffect * 0.2);
+                } else {
+                    ctx.translate(this.x, this.y);
+                }
+                
+                // 绘制文字
+                ctx.font = `bold ${this.size}px Arial`;
+                ctx.fillStyle = this.color;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(this.text, 0, 0);
+                
+                ctx.restore();
+            }
+        }
+        
+        // 初始化文字对象
+        function initTextObjects() {
+            textObjects.length = 0;
+            const count = Math.min(100, Math.floor((canvas.width * canvas.height) / 10000));
+            
+            for (let i = 0; i < count; i++) {
+                textObjects.push(new TextObject());
+            }
+        }
+        
+        // 鼠标位置
+        let mouseX = 0;
+        let mouseY = 0;
+        
+        // 动画循环
+        function animate() {
+            // 清除画布
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // 更新并绘制所有文字对象
+            textObjects.forEach(obj => {
+                obj.update(mouseX, mouseY);
+                obj.draw();
+            });
+            
+            requestAnimationFrame(animate);
+        }
+        
+        // 事件监听
+        canvas.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+        });
+        
+        // 初始化并开始动画
+        initTextObjects();
+        animate();
+        
+        // 窗口大小变化时重新初始化
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+            initTextObjects();
+        });
+    </script>
+</body>
+</html>
